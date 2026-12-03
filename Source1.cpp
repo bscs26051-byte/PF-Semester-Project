@@ -1,5 +1,28 @@
 #include <iostream>
+#include <fstream>
+#include <string>
 using namespace std;
+
+bool isValidMove(int board[9][9], int r, int c, int val, string& reason)
+{
+    for (int i = 0; i < 9; i++) {
+        if (i != c && board[r][i] == val) {
+            reason = "Row already has " + to_string(val);
+            return false;
+        }
+        if (i != r && board[i][c] == val) {
+            reason = "Column already has " + to_string(val);
+            return false;
+        }
+        int boxR = 3 * (r / 3) + i / 3;
+        int boxC = 3 * (c / 3) + i % 3;
+        if ((boxR != r || boxC != c) && board[boxR][boxC] == val) {
+            reason = "3x3 Box already has " + to_string(val);
+            return false;
+        }
+    }
+    return true;
+}
 
 bool loadPuzzle(string filename, int board[][9], bool isClue[][9]) {
     ifstream rdr(filename);
