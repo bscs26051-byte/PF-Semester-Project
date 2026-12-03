@@ -3,6 +3,25 @@
 #include <string>
 using namespace std;
 
+void printBoard(int board[9][9], bool isClue[9][9]) {
+    cout << "    1 2 3   4 5 6   7 8 9\n";
+    cout << "  +-------+-------+-------+\n";
+    for (int r = 0; r < 9; r++) {
+        cout << r + 1 << " | ";
+        for (int c = 0; c < 9; c++) {
+            if (board[r][c] == 0)
+                cout << ". ";
+            else if (isClue[r][c])
+                cout << board[r][c] << " ";
+            else
+                cout << board[r][c] << "*";
+            if ((c + 1) % 3 == 0) cout << "| ";
+        }
+        cout << "\n";
+        if ((r + 1) % 3 == 0) cout << "  +-------+-------+-------+\n";
+    }
+}
+
 bool isValidMove(int board[9][9], int r, int c, int val, string& reason)
 {
     for (int i = 0; i < 9; i++) {
@@ -86,4 +105,10 @@ int main()
     if (!loadPuzzle(filename, board, isClue)) {
         return -1;
     }
+
+    while (true) {
+        system("cls");
+        printBoard(board, isClue);
+    }
+
 }
