@@ -49,10 +49,11 @@ bool loadPuzzle(string filename, int board[][9], bool isClue[][9]) {
             }
             else if (ch >= '1' && ch <= '9') {
                 int val = ch - '0';
-                // validation function required here only structure is presented. Hasseb Bhai ab aap Upload kro apna function
-                cout << "Error on line " << (r + 1) << ": " << reason << "\n";
-                return false;
-
+                if (!isValidMove(board, r, c, val, reason)) 
+                {
+                    cout << "Error on line " << (r + 1) << ": " << reason << "\n";
+                    return false;
+                }
                 board[r][c] = val;
                 isClue[r][c] = true;
             }
