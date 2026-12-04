@@ -4,6 +4,18 @@
 #include <string>
 using namespace std;
 
+
+bool isFinished(int board[9][9]) {
+    string reason;
+    for (int r = 0; r < 9; r++) {
+        for (int c = 0; c < 9; c++) {
+            if (board[r][c] == 0 || !isValidMove(board, r, c, board[r][c], reason))
+                return false;
+        }
+    }
+    return true;
+}
+
 void printBoard(int board[9][9], bool isClue[9][9]) {
     cout << "    1 2 3   4 5 6   7 8 9\n";
     cout << "  +-------+-------+-------+\n";
@@ -115,5 +127,72 @@ int main()
         system("cls");
         printBoard(board, isClue);
     }
+    
+        if (isFinished(board)) {
+            cout << "\nYOU WON! Moves: " << moveCount
+                << " | Time: " << (time(0) - startTime) << "s\n";
+            break;
+        }
+
+        cout << "Status: " << status << "\n";
+        cout << "Enter command: ";
+        cin >> cmd;
+
+        if (cmd == "move") {
+            int r, c, v;
+            cin >> r >> c >> v;
+            if (r < 1 || r > 9 || c < 1 || c > 9 || v < 0 || v > 9) {
+                status = "Error: Row, col, and value must be 1-9 (0 to erase).";
+            }
+            else if (isClue[r - 1][c - 1]) {
+                status = "Error: Cannot change a clue cell!";
+            }
+            else if (v == 0) {
+                board[r - 1][c - 1] = 0;
+                moveCount++;
+                status = "Erased (" + to_string(r) + "," + to_string(c) + ")";
+            }
+            else {
+                string reason;
+                if (isValidMove(board, r - 1, c - 1, v, reason)) {
+                    board[r - 1][c - 1] = v;
+                    moveCount++;
+                    status = "Placed " + to_string(v) + " at (" + to_string(r) + "," +
+                        to_string(c) + ")";
+                }
+                else {
+                    status = "Invalid: " + reason;
+                }
+            }
+        }
+        else if (cmd == "erase") {
+            int r, c;
+            cin >> r >> c;
+            if (r < 1 || r > 9 || c < 1 || c > 9) {
+                status = "Error: Row and col must be 1-9.";
+            }
+            else if (isClue[r - 1][c - 1]) {
+                status = "Error: Cannot erase a clue cell!";
+            }
+            else {
+                board[r - 1][c - 1] = 0;
+                moveCount++;
+                status = "Erased (" + to_string(r) + "," + to_string(c) + ")";
+            }
+        }
+        else if (cmd == "check") {
+            status = "Moves: " + to_string(moveCount) +
+                " | Time: " + to_string(time(0) - startTime) + "s";
+        }
+        else if (cmd == "quit") {
+            break;
+        }
+        else {
+            cin.ignore(1000, '\n');
+            status = "Unknown command!";
+        }
+    }
+    return 0;
+
 
 }
