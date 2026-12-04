@@ -1,4 +1,5 @@
 #include <iostream>
+#include <ctime>
 #include <fstream>
 #include <string>
 using namespace std;
@@ -105,6 +106,10 @@ int main()
     if (!loadPuzzle(filename, board, isClue)) {
         return -1;
     }
+    time_t startTime = time(0);
+    string status = "Game started!";
+    string cmd;
+
 
     while (true) {
         system("cls");
