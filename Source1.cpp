@@ -2,8 +2,14 @@
 #include <ctime>
 #include <fstream>
 #include <string>
+#include <cstdlib>
 using namespace std;
 
+bool isValidMove(int board[9][9], int r, int c, int val, string& reason);
+
+void menu() {
+    cout << "Commands: move r c v (v=0 to erase) | erase r c | check | quit\n";
+}
 
 bool isFinished(int board[9][9]) {
     string reason;
@@ -33,27 +39,6 @@ void printBoard(int board[9][9], bool isClue[9][9]) {
         cout << "\n";
         if ((r + 1) % 3 == 0) cout << "  +-------+-------+-------+\n";
     }
-}
-
-bool isValidMove(int board[9][9], int r, int c, int val, string& reason)
-{
-    for (int i = 0; i < 9; i++) {
-        if (i != c && board[r][i] == val) {
-            reason = "Row already has " + to_string(val);
-            return false;
-        }
-        if (i != r && board[i][c] == val) {
-            reason = "Column already has " + to_string(val);
-            return false;
-        }
-        int boxR = 3 * (r / 3) + i / 3;
-        int boxC = 3 * (c / 3) + i % 3;
-        if ((boxR != r || boxC != c) && board[boxR][boxC] == val) {
-            reason = "3x3 Box already has " + to_string(val);
-            return false;
-        }
-    }
-    return true;
 }
 
 bool loadPuzzle(string filename, int board[][9], bool isClue[][9]) {
@@ -105,6 +90,27 @@ bool loadPuzzle(string filename, int board[][9], bool isClue[][9]) {
     return true;
 }
 
+bool isValidMove(int board[9][9], int r, int c, int val, string& reason)
+{
+    for (int i = 0; i < 9; i++) {
+        if (i != c && board[r][i] == val) {
+            reason = "Row already has " + to_string(val);
+            return false;
+        }
+        if (i != r && board[i][c] == val) {
+            reason = "Column already has " + to_string(val);
+            return false;
+        }
+        int boxR = 3 * (r / 3) + i / 3;
+        int boxC = 3 * (c / 3) + i % 3;
+        if ((boxR != r || boxC != c) && board[boxR][boxC] == val) {
+            reason = "3x3 Box already has " + to_string(val);
+            return false;
+        }
+    }
+    return true;
+}
+
 
 int main()
 {
@@ -123,11 +129,11 @@ int main()
     string cmd;
 
 
-    while (true) {
+        while (true) {
         system("cls");
         printBoard(board, isClue);
-    }
-    
+        menu();
+
         if (isFinished(board)) {
             cout << "\nYOU WON! Moves: " << moveCount
                 << " | Time: " << (time(0) - startTime) << "s\n";
