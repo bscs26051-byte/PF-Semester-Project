@@ -5,16 +5,20 @@
 #include <cstdlib>
 using namespace std;
 
-bool isValidMove(int board[9][9], int r, int c, int val, string& reason);
+bool isValidMove(int board[9][9], int r, int c, int val, string &reason);
 
-void menu() {
-    cout << "Commands: move r c v (v=0 to erase) | erase r c | check | quit\n";
+void menu()
+{
+    cout << "Commands: move r c v | erase r c | check | solve | quit\n";
 }
 
-bool isFinished(int board[9][9]) {
+bool isFinished(int board[9][9])
+{
     string reason;
-    for (int r = 0; r < 9; r++) {
-        for (int c = 0; c < 9; c++) {
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
             if (board[r][c] == 0 || !isValidMove(board, r, c, board[r][c], reason))
                 return false;
         }
@@ -22,28 +26,35 @@ bool isFinished(int board[9][9]) {
     return true;
 }
 
-void printBoard(int board[9][9], bool isClue[9][9]) {
+void printBoard(int board[9][9], bool isClue[9][9])
+{
     cout << "    1 2 3   4 5 6   7 8 9\n";
     cout << "  +-------+-------+-------+\n";
-    for (int r = 0; r < 9; r++) {
+    for (int r = 0; r < 9; r++)
+    {
         cout << r + 1 << " | ";
-        for (int c = 0; c < 9; c++) {
+        for (int c = 0; c < 9; c++)
+        {
             if (board[r][c] == 0)
                 cout << ". ";
             else if (isClue[r][c])
                 cout << board[r][c] << " ";
             else
                 cout << board[r][c] << "*";
-            if ((c + 1) % 3 == 0) cout << "| ";
+            if ((c + 1) % 3 == 0)
+                cout << "| ";
         }
         cout << "\n";
-        if ((r + 1) % 3 == 0) cout << "  +-------+-------+-------+\n";
+        if ((r + 1) % 3 == 0)
+            cout << "  +-------+-------+-------+\n";
     }
 }
 
-bool loadPuzzle(string filename, int board[][9], bool isClue[][9]) {
+bool loadPuzzle(string filename, int board[][9], bool isClue[][9])
+{
     ifstream rdr(filename);
-    if (!rdr) {
+    if (!rdr)
+    {
         cout << "Error: Could not open file '" << filename << "'." << endl;
         return false;
     }
@@ -51,22 +62,28 @@ bool loadPuzzle(string filename, int board[][9], bool isClue[][9]) {
     string line, reason;
     int r = 0;
 
-    while (getline(rdr, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        if (r >= 9 || line.length() != 9) {
+    while (getline(rdr, line))
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (r >= 9 || line.length() != 9)
+        {
             cout << "Error on line " << (r + 1) << ": Must be 9 lines of 9 chars.\n";
             return false;
         }
 
-        for (int c = 0; c < 9; c++) {
+        for (int c = 0; c < 9; c++)
+        {
             char ch = line[c];
-            if (ch == '.') {
+            if (ch == '.')
+            {
                 board[r][c] = 0;
                 isClue[r][c] = false;
             }
-            else if (ch >= '1' && ch <= '9') {
+            else if (ch >= '1' && ch <= '9')
+            {
                 int val = ch - '0';
-                if (!isValidMove(board, r, c, val, reason)) 
+                if (!isValidMove(board, r, c, val, reason))
                 {
                     cout << "Error on line " << (r + 1) << ": " << reason << "\n";
                     return false;
@@ -74,36 +91,42 @@ bool loadPuzzle(string filename, int board[][9], bool isClue[][9]) {
                 board[r][c] = val;
                 isClue[r][c] = true;
             }
-            else {
+            else
+            {
                 cout << "Error on line " << (r + 1) << ": Invalid character '" << ch
-                    << "'\n";
+                     << "'\n";
                 return false;
             }
         }
         r++;
     }
 
-    if (r != 9) {
+    if (r != 9)
+    {
         cout << "Error: File has " << r << " lines (expected 9).\n";
         return false;
     }
     return true;
 }
 
-bool isValidMove(int board[9][9], int r, int c, int val, string& reason)
+bool isValidMove(int board[9][9], int r, int c, int val, string &reason)
 {
-    for (int i = 0; i < 9; i++) {
-        if (i != c && board[r][i] == val) {
+    for (int i = 0; i < 9; i++)
+    {
+        if (i != c && board[r][i] == val)
+        {
             reason = "Row already has " + to_string(val);
             return false;
         }
-        if (i != r && board[i][c] == val) {
+        if (i != r && board[i][c] == val)
+        {
             reason = "Column already has " + to_string(val);
             return false;
         }
         int boxR = 3 * (r / 3) + i / 3;
         int boxC = 3 * (c / 3) + i % 3;
-        if ((boxR != r || boxC != c) && board[boxR][boxC] == val) {
+        if ((boxR != r || boxC != c) && board[boxR][boxC] == val)
+        {
             reason = "3x3 Box already has " + to_string(val);
             return false;
         }
@@ -111,94 +134,160 @@ bool isValidMove(int board[9][9], int r, int c, int val, string& reason)
     return true;
 }
 
+bool solve(int board[9][9], long long& calls) {
+    calls++;
+    string reason;
+    for (int r = 0; r < 9; r++) {
+        for (int c = 0; c < 9; c++) {
+            if (board[r][c] == 0) {
+                for (int v = 1; v <= 9; v++) {
+                    if (isValidMove(board, r, c, v, reason)) {
+                        board[r][c] = v;
+                        if (solve(board, calls)) return true;
+                        board[r][c] = 0;  
+                    }
+                }
+                return false;             
+            }
+        }
+    }
+    return true;                          
+}
+
+void solvePuzzle(int board[9][9], bool isClue[9][9]) {
+    int solved[9][9] = { 0 };
+    for (int r = 0; r < 9; r++)
+        for (int c = 0; c < 9; c++)
+            if (isClue[r][c]) solved[r][c] = board[r][c];  
+
+    long long calls = 0;
+    clock_t start = clock();
+    bool found = solve(solved, calls);
+    double ms = (clock() - start) * 1000.0 / CLOCKS_PER_SEC;
+
+    if (found) printBoard(solved, isClue);
+    else cout << "No solution.\n";
+    cout << "Recursive calls: " << calls << " | Time: " << ms << " ms\n";
+}
 
 int main()
 {
-    int board[9][9] = { 0 };
-    bool isClue[9][9] = { false };
+    int board[9][9] = {0};
+    bool isClue[9][9] = {false};
     int moveCount = 0;
     string filename;
 
     cout << "Enter name of the input file: ";
     cin >> filename;
-    if (!loadPuzzle(filename, board, isClue)) {
+    if (!loadPuzzle(filename, board, isClue))
+    {
         return -1;
     }
     time_t startTime = time(0);
     string status = "Game started!";
     string cmd;
 
-
-        while (true) {
+    while (true)
+    {
         system("cls");
         printBoard(board, isClue);
         menu();
 
-        if (isFinished(board)) {
+        if (isFinished(board))
+        {
             cout << "\nYOU WON! Moves: " << moveCount
-                << " | Time: " << (time(0) - startTime) << "s\n";
+                 << " | Time: " << (time(0) - startTime) << "s\n";
             break;
         }
 
         cout << "Status: " << status << "\n";
         cout << "Enter command: ";
-        cin >> cmd;
+        if (!(cin >> cmd))
+            break;
 
-        if (cmd == "move") {
+        if (cmd == "move")
+        {
             int r, c, v;
-            cin >> r >> c >> v;
-            if (r < 1 || r > 9 || c < 1 || c > 9 || v < 0 || v > 9) {
+            if (!(cin >> r >> c >> v))
+            {
+                status = "Error: use move r c v with numbers.";
+            }
+            else if (r < 1 || r > 9 || c < 1 || c > 9 || v < 0 || v > 9)
+            {
                 status = "Error: Row, col, and value must be 1-9 (0 to erase).";
             }
-            else if (isClue[r - 1][c - 1]) {
+            else if (isClue[r - 1][c - 1])
+            {
                 status = "Error: Cannot change a clue cell!";
             }
-            else if (v == 0) {
+            else if (v == 0)
+            {
                 board[r - 1][c - 1] = 0;
                 moveCount++;
                 status = "Erased (" + to_string(r) + "," + to_string(c) + ")";
             }
-            else {
+            else
+            {
                 string reason;
-                if (isValidMove(board, r - 1, c - 1, v, reason)) {
+                if (isValidMove(board, r - 1, c - 1, v, reason))
+                {
                     board[r - 1][c - 1] = v;
                     moveCount++;
                     status = "Placed " + to_string(v) + " at (" + to_string(r) + "," +
-                        to_string(c) + ")";
+                             to_string(c) + ")";
                 }
-                else {
+                else
+                {
                     status = "Invalid: " + reason;
                 }
             }
         }
-        else if (cmd == "erase") {
+        else if (cmd == "erase")
+        {
             int r, c;
-            cin >> r >> c;
-            if (r < 1 || r > 9 || c < 1 || c > 9) {
+            if (!(cin >> r >> c))
+            {
+                status = "Error: use erase r c with numbers.";
+            }
+            else if (r < 1 || r > 9 || c < 1 || c > 9)
+            {
                 status = "Error: Row and col must be 1-9.";
             }
-            else if (isClue[r - 1][c - 1]) {
+            else if (isClue[r - 1][c - 1])
+            {
                 status = "Error: Cannot erase a clue cell!";
             }
-            else {
+            else
+            {
                 board[r - 1][c - 1] = 0;
                 moveCount++;
                 status = "Erased (" + to_string(r) + "," + to_string(c) + ")";
             }
         }
-        else if (cmd == "check") {
+        else if (cmd == "check")
+        {
             status = "Moves: " + to_string(moveCount) +
-                " | Time: " + to_string(time(0) - startTime) + "s";
+                     " | Time: " + to_string(time(0) - startTime) + "s";
         }
-        else if (cmd == "quit") {
+        else if (cmd == "solve") 
+        {
+           solvePuzzle(board, isClue);
+           cin.ignore(1000, '\n');
+           cout << "Press Enter to continue...";   
+           status = "Back to your game.";
+        }
+        else if (cmd == "quit")
+        {
             break;
         }
-        else {
-            cin.ignore(1000, '\n');
+        else
+        {
             status = "Unknown command!";
         }
+
+        cin.clear();
+        cin.ignore(1000, '\n');
     }
+
     return 0;
-
-
 }
