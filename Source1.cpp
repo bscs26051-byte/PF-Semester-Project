@@ -9,7 +9,7 @@ bool isValidMove(int board[9][9], int r, int c, int val, string &reason);
 
 void menu()
 {
-    cout << "Commands: move r c v | erase r c | check | hint | cands r c | solve | quit\n";
+    cout << "Commands: move r c v | erase r c | check | hint | cands r c | solve | generate level | quit\n";
 }
 
 bool isFinished(int board[9][9])
@@ -187,7 +187,7 @@ int getCandidates(int board[9][9], int r, int c, string &list)
     string reason;
     list = "";
     if (board[r][c] != 0)
-        return 0; // cell already filled
+        return 0; 
     for (int v = 1; v <= 9; v++)
     {
         if (isValidMove(board, r, c, v, reason))
@@ -237,8 +237,116 @@ string getHint(int board[9][9])
     return "The board is already full.";
 }
 
+void countSolutions(int board[9][9], int &count)
+{
+    string reason;
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            if (board[r][c] == 0)
+            {
+                for (int v = 1; v <= 9; v++)
+                {
+                    if (isValidMove(board, r, c, v, reason))
+                    {
+                        board[r][c] = v;
+                        countSolutions(board, count);
+                        board[r][c] = 0;
+                        if (count >= 2)
+                            return; 
+                    }
+                }
+                return;
+            }
+        }
+    }
+    count++; 
+}
+
+bool fillRandom(int board[9][9])
+{
+    string reason;
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            if (board[r][c] == 0)
+            {
+                int digits[9] = {1, 2, 3, 4, 5, 6, 7, 8, 9};
+                for (int i = 8; i > 0; i--)
+                { 
+                    int j = rand() % (i + 1);
+                    int tmp = digits[i];
+                    digits[i] = digits[j];
+                    digits[j] = tmp;
+                }
+                for (int i = 0; i < 9; i++)
+                {
+                    if (isValidMove(board, r, c, digits[i], reason))
+                    {
+                        board[r][c] = digits[i];
+                        if (fillRandom(board))
+                            return true;
+                        board[r][c] = 0;
+                    }
+                }
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+int generatePuzzle(int board[9][9], bool isClue[9][9], int targetClues)
+{
+    for (int r = 0; r < 9; r++)
+        for (int c = 0; c < 9; c++)
+            board[r][c] = 0;
+    fillRandom(board);
+
+    int order[81];
+    for (int i = 0; i < 81; i++)
+        order[i] = i;
+    for (int i = 80; i > 0; i--)
+    {
+        int j = rand() % (i + 1);
+        int tmp = order[i];
+        order[i] = order[j];
+        order[j] = tmp;
+    }
+
+    int clues = 81;
+    for (int k = 0; k < 81 && clues > targetClues; k++)
+    {
+        int r = order[k] / 9;
+        int c = order[k] % 9;
+        int saved = board[r][c];
+        board[r][c] = 0;
+
+        int temp[9][9];
+        for (int i = 0; i < 9; i++)
+            for (int j = 0; j < 9; j++)
+                temp[i][j] = board[i][j];
+        int count = 0;
+        countSolutions(temp, count);
+
+        if (count != 1)
+            board[r][c] = saved;
+        else
+            clues--;
+    }
+
+    for (int r = 0; r < 9; r++)
+        for (int c = 0; c < 9; c++)
+            isClue[r][c] = (board[r][c] != 0);
+    return clues;
+}
+
 int main()
 {
+    srand((unsigned)time(0));
+
     int board[9][9] = {0};
     bool isClue[9][9] = {false};
     int moveCount = 0;
@@ -366,6 +474,30 @@ int main()
             else
             {
                 status = "Possible values: " + list;
+            }
+        }
+        else if (cmd == "generate")
+        {
+            string level;
+            int target = 0;
+            cin >> level;
+            if (level == "easy")
+                target = 40;
+            else if (level == "medium")
+                target = 32;
+            else if (level == "hard")
+                target = 26;
+
+            if (target == 0)
+            {
+                status = "Error: use generate easy, medium or hard.";
+            }
+            else
+            {
+                int clues = generatePuzzle(board, isClue, target);
+                moveCount = 0;
+                startTime = time(0);
+                status = "New " + level + " puzzle generated with " + to_string(clues) + " clues.";
             }
         }
         else if (cmd == "quit")
