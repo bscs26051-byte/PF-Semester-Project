@@ -112,6 +112,4 @@ YOU WON! Moves: <count> | Time: <seconds>s
 - Difficulty levels and a built-in puzzle generator
 - Cross-platform screen clearing
 
-## License
 
-This project is open source. Add a license of your choice (for example MIT) before publishing.
