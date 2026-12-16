@@ -9,7 +9,7 @@ bool isValidMove(int board[9][9], int r, int c, int val, string &reason);
 
 void menu()
 {
-    cout << "Commands: move r c v | erase r c | check | solve | quit\n";
+    cout << "Commands: move r c v | erase r c | check | hint | cands r c | solve | quit\n";
 }
 
 bool isFinished(int board[9][9])
@@ -134,40 +134,107 @@ bool isValidMove(int board[9][9], int r, int c, int val, string &reason)
     return true;
 }
 
-bool solve(int board[9][9], long long& calls) {
+bool solve(int board[9][9], long long &calls)
+{
     calls++;
     string reason;
-    for (int r = 0; r < 9; r++) {
-        for (int c = 0; c < 9; c++) {
-            if (board[r][c] == 0) {
-                for (int v = 1; v <= 9; v++) {
-                    if (isValidMove(board, r, c, v, reason)) {
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            if (board[r][c] == 0)
+            {
+                for (int v = 1; v <= 9; v++)
+                {
+                    if (isValidMove(board, r, c, v, reason))
+                    {
                         board[r][c] = v;
-                        if (solve(board, calls)) return true;
-                        board[r][c] = 0;  
+                        if (solve(board, calls))
+                            return true;
+                        board[r][c] = 0;
                     }
                 }
-                return false;             
+                return false;
             }
         }
     }
-    return true;                          
+    return true;
 }
 
-void solvePuzzle(int board[9][9], bool isClue[9][9]) {
-    int solved[9][9] = { 0 };
+void solvePuzzle(int board[9][9], bool isClue[9][9])
+{
+    int solved[9][9] = {0};
     for (int r = 0; r < 9; r++)
         for (int c = 0; c < 9; c++)
-            if (isClue[r][c]) solved[r][c] = board[r][c];  
+            if (isClue[r][c])
+                solved[r][c] = board[r][c];
 
     long long calls = 0;
     clock_t start = clock();
     bool found = solve(solved, calls);
     double ms = (clock() - start) * 1000.0 / CLOCKS_PER_SEC;
 
-    if (found) printBoard(solved, isClue);
-    else cout << "No solution.\n";
+    if (found)
+        printBoard(solved, isClue);
+    else
+        cout << "No solution.\n";
     cout << "Recursive calls: " << calls << " | Time: " << ms << " ms\n";
+}
+
+int getCandidates(int board[9][9], int r, int c, string &list)
+{
+    int count = 0;
+    string reason;
+    list = "";
+    if (board[r][c] != 0)
+        return 0; // cell already filled
+    for (int v = 1; v <= 9; v++)
+    {
+        if (isValidMove(board, r, c, v, reason))
+        {
+            list += to_string(v) + " ";
+            count++;
+        }
+    }
+    return count;
+}
+
+string getHint(int board[9][9])
+{
+    int solved[9][9];
+    for (int r = 0; r < 9; r++)
+        for (int c = 0; c < 9; c++)
+            solved[r][c] = board[r][c];
+
+    long long calls = 0;
+    if (!solve(solved, calls))
+        return "No solution from here. Erase a wrong entry, or the puzzle is impossible.";
+
+    string list;
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            if (getCandidates(board, r, c, list) == 1)
+            {
+                return "Hint: (" + to_string(r + 1) + "," + to_string(c + 1) + ") must be " + list +
+                       "- all other digits are already in its row, column or box.";
+            }
+        }
+    }
+
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            if (board[r][c] == 0)
+            {
+                return "Hint (from solver): put " + to_string(solved[r][c]) + " at (" +
+                       to_string(r + 1) + "," + to_string(c + 1) + ").";
+            }
+        }
+    }
+    return "The board is already full.";
 }
 
 int main()
@@ -269,12 +336,37 @@ int main()
             status = "Moves: " + to_string(moveCount) +
                      " | Time: " + to_string(time(0) - startTime) + "s";
         }
-        else if (cmd == "solve") 
+        else if (cmd == "solve")
         {
-           solvePuzzle(board, isClue);
-           cin.ignore(1000, '\n');
-           cout << "Press Enter to continue...";   
-           status = "Back to your game.";
+            solvePuzzle(board, isClue);
+            cin.ignore(1000, '\n');
+            cout << "Press Enter to continue...";
+            status = "Back to your game.";
+        }
+        else if (cmd == "hint")
+        {
+            status = getHint(board);
+        }
+        else if (cmd == "cands")
+        {
+            int r, c;
+            string list;
+            if (!(cin >> r >> c) || r < 1 || r > 9 || c < 1 || c > 9)
+            {
+                status = "Error: use cands r c with numbers 1-9.";
+            }
+            else if (board[r - 1][c - 1] != 0)
+            {
+                status = "That cell is already filled.";
+            }
+            else if (getCandidates(board, r - 1, c - 1, list) == 0)
+            {
+                status = "No possible values. An earlier entry is wrong.";
+            }
+            else
+            {
+                status = "Possible values: " + list;
+            }
         }
         else if (cmd == "quit")
         {
