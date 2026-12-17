@@ -4,12 +4,14 @@
 #include <string>
 #include <cstdlib>
 using namespace std;
+int historyList[5000][3];
+int historyCount = 0;
 
 bool isValidMove(int board[9][9], int r, int c, int val, string &reason);
 
 void menu()
 {
-    cout << "Commands: move r c v | erase r c | check | hint | cands r c | solve | generate level | quit\n";
+        cout << "Commands: move r c v | erase r c | undo | save file | load file | check | hint | cands r c | solve | generate level | quit\n";
 }
 
 bool isFinished(int board[9][9])
@@ -298,7 +300,7 @@ bool fillRandom(int board[9][9])
     return true;
 }
 
-int generatePuzzle(int board[9][9], bool isClue[9][9], int targetClues)
+int Puzzle(int board[9][9], bool isClue[9][9], int targetClues)
 {
     for (int r = 0; r < 9; r++)
         for (int c = 0; c < 9; c++)
@@ -342,23 +344,208 @@ int generatePuzzle(int board[9][9], bool isClue[9][9], int targetClues)
             isClue[r][c] = (board[r][c] != 0);
     return clues;
 }
-
-int main()
+void addHistory(int r, int c, int oldValue)
 {
-    srand((unsigned)time(0));
-
-    int board[9][9] = {0};
-    bool isClue[9][9] = {false};
-    int moveCount = 0;
-    string filename;
-
-    cout << "Enter name of the input file: ";
-    cin >> filename;
-    if (!loadPuzzle(filename, board, isClue))
+    if (historyCount < 5000)
     {
-        return -1;
+        historyList[historyCount][0] = r;
+        historyList[historyCount][1] = c;
+        historyList[historyCount][2] = oldValue;
+        historyCount++;
     }
-    time_t startTime = time(0);
+}
+
+bool undoMove(int board[9][9], int &moveCount)
+{
+    if (historyCount == 0)
+        return false;
+    historyCount--;
+    int r = historyList[historyCount][0];
+    int c = historyList[historyCount][1];
+    board[r][c] = historyList[historyCount][2];
+    if (moveCount > 0)
+        moveCount--;
+    return true;
+}
+
+bool savePuzzle(string filename, int board[9][9], bool isClue[9][9], int moveCount, long long elapsed)
+{
+    ofstream out(filename);
+    if (!out)
+        return false;
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            if (isClue[r][c])
+                out << board[r][c];
+            else
+                out << '.';
+        }
+        out << "\n";
+    }
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            if (board[r][c] == 0)
+                out << '.';
+            else
+                out << board[r][c];
+        }
+        out << "\n";
+    }
+    out << moveCount << "\n";
+    out << elapsed << "\n";
+    return true;
+}
+
+bool loadSaved(string filename, int board[9][9], bool isClue[9][9], int &moveCount, long long &elapsed, string &reason)
+{
+    ifstream in(filename);
+    if (!in)
+    {
+        reason = "Could not open file '" + filename + "'.";
+        return false;
+    }
+
+    string lines[18];
+    for (int i = 0; i < 18; i++)
+    {
+        if (!(in >> lines[i]) || lines[i].length() != 9)
+        {
+            reason = "Saved file is not in the right format.";
+            return false;
+        }
+    }
+
+    int tempBoard[9][9];
+    bool tempClue[9][9];
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            char a = lines[r][c];
+            char b = lines[r + 9][c];
+            bool aOk = (a == '.' || (a >= '1' && a <= '9'));
+            bool bOk = (b == '.' || (b >= '1' && b <= '9'));
+            if (!aOk || !bOk)
+            {
+                reason = "Invalid character in saved file.";
+                return false;
+            }
+            tempClue[r][c] = (a != '.');
+            if (tempClue[r][c] && a != b)
+            {
+                reason = "Clue cells do not match the board.";
+                return false;
+            }
+            if (b == '.')
+                tempBoard[r][c] = 0;
+            else
+                tempBoard[r][c] = b - '0';
+        }
+    }
+
+    int m;
+    long long t;
+    if (!(in >> m >> t) || m < 0 || t < 0)
+    {
+        reason = "Moves or time in the saved file is wrong.";
+        return false;
+    }
+
+    string why;
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            if (tempBoard[r][c] != 0 && !isValidMove(tempBoard, r, c, tempBoard[r][c], why))
+            {
+                reason = "Saved board breaks the rules: " + why;
+                return false;
+            }
+        }
+    }
+
+    for (int r = 0; r < 9; r++)
+    {
+        for (int c = 0; c < 9; c++)
+        {
+            board[r][c] = tempBoard[r][c];
+            isClue[r][c] = tempClue[r][c];
+        }
+    }
+    moveCount = m;
+    elapsed = t;
+    return true;
+}
+
+void saveHighScore(long long seconds)
+{
+    long long scores[6];
+    int n = 0;
+    long long x;
+    ifstream in("scores.txt");
+    while (n < 5 && in >> x)
+    {
+        scores[n] = x;
+        n++;
+    }
+    in.close();
+
+    scores[n] = seconds;
+    n++;
+
+    for (int i = 0; i < n - 1; i++)
+    {
+        for (int j = 0; j < n - 1 - i; j++)
+        {
+            if (scores[j] > scores[j + 1])
+            {
+                long long tmp = scores[j];
+                scores[j] = scores[j + 1];
+                scores[j + 1] = tmp;
+            }
+        }
+    }
+    if (n > 5)
+        n = 5;
+
+    ofstream out("scores.txt");
+    for (int i = 0; i < n; i++)
+        out << scores[i] << "\n";
+}
+
+void showHighScores()
+{
+    ifstream in("scores.txt");
+    long long x;
+    int n = 0;
+    cout << "\n--- Best Times ---\n";
+    while (in >> x)
+    {
+        n++;
+        cout << n << ". " << x << " seconds\n";
+    }
+    if (n == 0)
+        cout << "No scores yet.\n";
+}
+
+void mainMenu()
+{
+    cout << "\n===== SUDOKU MENU =====\n";
+    cout << "1. Load puzzle from file\n";
+    cout << "2. Load saved game\n";
+    cout << "3. Generate puzzle\n";
+    cout << "4. Play\n";
+    cout << "5. Solve\n";
+    cout << "6. High scores\n";
+    cout << "7. Quit\n";
+    cout << "Choice: ";
+}
+bool playGame(int board[9][9], bool isClue[9][9], int &moveCount, time_t &startTime)
+{
     string status = "Game started!";
     string cmd;
 
@@ -372,7 +559,8 @@ int main()
         {
             cout << "\nYOU WON! Moves: " << moveCount
                  << " | Time: " << (time(0) - startTime) << "s\n";
-            break;
+            saveHighScore(time(0) - startTime);
+            return true;
         }
 
         cout << "Status: " << status << "\n";
@@ -397,6 +585,7 @@ int main()
             }
             else if (v == 0)
             {
+                addHistory(r - 1, c - 1, board[r - 1][c - 1]);
                 board[r - 1][c - 1] = 0;
                 moveCount++;
                 status = "Erased (" + to_string(r) + "," + to_string(c) + ")";
@@ -406,6 +595,7 @@ int main()
                 string reason;
                 if (isValidMove(board, r - 1, c - 1, v, reason))
                 {
+                    addHistory(r - 1, c - 1, board[r - 1][c - 1]);
                     board[r - 1][c - 1] = v;
                     moveCount++;
                     status = "Placed " + to_string(v) + " at (" + to_string(r) + "," +
@@ -434,6 +624,7 @@ int main()
             }
             else
             {
+                addHistory(r - 1, c - 1, board[r - 1][c - 1]);
                 board[r - 1][c - 1] = 0;
                 moveCount++;
                 status = "Erased (" + to_string(r) + "," + to_string(c) + ")";
@@ -494,10 +685,43 @@ int main()
             }
             else
             {
-                int clues = generatePuzzle(board, isClue, target);
+                int clues = Puzzle(board, isClue, target);
                 moveCount = 0;
                 startTime = time(0);
+                historyCount = 0;
                 status = "New " + level + " puzzle generated with " + to_string(clues) + " clues.";
+            }
+        }
+        else if (cmd == "undo")
+        {
+            if (undoMove(board, moveCount))
+                status = "Last move undone.";
+            else
+                status = "Nothing to undo.";
+        }
+        else if (cmd == "save")
+        {
+            string name;
+            cin >> name;
+            if (savePuzzle(name, board, isClue, moveCount, time(0) - startTime))
+                status = "Game saved to " + name;
+            else
+                status = "Error: could not save the file.";
+        }
+        else if (cmd == "load")
+        {
+            string name, reason;
+            long long elapsed = 0;
+            cin >> name;
+            if (loadSaved(name, board, isClue, moveCount, elapsed, reason))
+            {
+                startTime = time(0) - elapsed;
+                historyCount = 0;
+                status = "Game loaded from " + name;
+            }
+            else
+            {
+                status = "Load failed: " + reason;
             }
         }
         else if (cmd == "quit")
@@ -511,6 +735,142 @@ int main()
 
         cin.clear();
         cin.ignore(1000, '\n');
+    }
+
+    return false;
+}
+int main()
+{
+    srand((unsigned)time(0));
+
+    int board[9][9] = {0};
+    bool isClue[9][9] = {false};
+    int moveCount = 0;
+    time_t startTime = time(0);
+    bool hasPuzzle = false;
+    int choice;
+
+    while (true)
+    {
+        mainMenu();
+        if (!(cin >> choice))
+        {
+            if (cin.eof())
+                break;
+            cin.clear();
+            cin.ignore(1000, '\n');
+            cout << "Please enter a number from 1 to 7.\n";
+            continue;
+        }
+        cin.ignore(1000, '\n');
+
+        if (choice == 1)
+        {
+            string filename;
+            int tempBoard[9][9] = {0};
+            bool tempClue[9][9] = {false};
+            cout << "Enter name of the input file: ";
+            cin >> filename;
+            cin.ignore(1000, '\n');
+            if (loadPuzzle(filename, tempBoard, tempClue))
+            {
+                for (int r = 0; r < 9; r++)
+                {
+                    for (int c = 0; c < 9; c++)
+                    {
+                        board[r][c] = tempBoard[r][c];
+                        isClue[r][c] = tempClue[r][c];
+                    }
+                }
+                moveCount = 0;
+                startTime = time(0);
+                historyCount = 0;
+                hasPuzzle = true;
+                cout << "Puzzle loaded.\n";
+            }
+        }
+        else if (choice == 2)
+        {
+            string filename, reason;
+            long long elapsed = 0;
+            cout << "Enter name of the saved game file: ";
+            cin >> filename;
+            cin.ignore(1000, '\n');
+            if (loadSaved(filename, board, isClue, moveCount, elapsed, reason))
+            {
+                startTime = time(0) - elapsed;
+                historyCount = 0;
+                hasPuzzle = true;
+                cout << "Saved game loaded.\n";
+            }
+            else
+            {
+                cout << "Error: " << reason << "\n";
+            }
+        }
+        else if (choice == 3)
+        {
+            string level;
+            int target = 0;
+            cout << "Level (easy / medium / hard): ";
+            cin >> level;
+            cin.ignore(1000, '\n');
+            if (level == "easy")
+                target = 40;
+            else if (level == "medium")
+                target = 32;
+            else if (level == "hard")
+                target = 26;
+
+            if (target == 0)
+            {
+                cout << "Error: choose easy, medium or hard.\n";
+            }
+            else
+            {
+                int clues = Puzzle(board, isClue, target);
+                moveCount = 0;
+                startTime = time(0);
+                historyCount = 0;
+                hasPuzzle = true;
+                cout << "New " << level << " puzzle generated with " << clues << " clues.\n";
+            }
+        }
+        else if (choice == 4)
+        {
+            if (!hasPuzzle)
+            {
+                cout << "Load or generate a puzzle first.\n";
+            }
+            else
+            {
+                if (playGame(board, isClue, moveCount, startTime))
+                    hasPuzzle = false;
+            }
+        }
+        else if (choice == 5)
+        {
+            if (!hasPuzzle)
+            {
+                cout << "Load or generate a puzzle first.\n";
+            }
+            else
+            {
+                solvePuzzle(board, isClue);
+            }
+        }
+        else if (choice == 6)
+        {
+            showHighScores();
+        }
+        else if (choice == 7)
+        {
+            break;
+        }
+        else
+        {
+            cout << "Please enter a number from 1 to 7.\n";
+        }
     }
 
     return 0;
